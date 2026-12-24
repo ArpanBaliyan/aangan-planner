@@ -570,10 +570,10 @@ function productsPage(){
  const notes=['Partial issuer directory. Check the exact variant, fees and approval criteria.','50 schemes by average assets, Jul–Sep 2026. Size does not predict returns.','Annual rates vary by term and eligibility. Check early closure terms.','Auction yields and floating coupons can change. Check maturity and price.','26 gold and 20 silver ETFs matched by ISIN on 24 Dec 2026. Funds of funds and physical routes are separate.','Selected policies only. Read the wording and get a personal quote.'];
  return head('Explore products',`${records.length} references · 24 Dec 2026 · Partial coverage`,nav('sources','Sources & privacy'))+`<div class="stack">
  <div class="shelves">${groups.map((x,i)=>`<button class="s${i}" data-bucket="${i}" aria-pressed="${i===f.bucket}"><span aria-hidden="true">${pict(symbols[i])}</span>${x}<small>${records.filter(r=>r.bucket===i).length}</small></button>`).join('')}</div>
- <section class="panel"><p>${notes[f.bucket]}</p><div class="fields">
+ ${providerStrip(f,all)}<section class="panel"><p>${notes[f.bucket]}</p><div class="fields">
  <label>Search<input autocomplete="off" id="query" type="search" value="${esc(f.query)}" placeholder="Name, issuer or code"></label>
- ${refine(f,all)}<label>Product type<select id="type">${opts(types,f.type)}</select></label>
- <label>Category or term<select id="cat">${opts(cats,f.category)}</select></label>
+ ${refine(f,all)}<label ${types.length<2?"hidden":""}>Product type<select id="type">${opts(types,f.type)}</select></label>
+ <label ${f.bucket===0?"hidden":""}>Category or term<select id="cat">${opts(cats,f.category)}</select></label>
  ${all.some(r=>!r.select)?`<label>Status<select id="scope">${[['select','Plan references'],['other','Other statuses'],['all','All records']].map(([v,t])=>`<option value="${v}" ${v===f.scope?'selected':''}>${t}</option>`).join('')}</select></label>`:''}</div>
  <div class="row mt">${btn('Clear filters','data-reset-search','link')}${f.bucket===4?btn('Gold ETFs','data-filter="Gold ETF"')+btn('Silver ETFs','data-filter="Silver ETF"'):''}</div></section>
  <details class="readnotes"><summary>Reading this directory</summary><p>Each entry is a dated reference. Some links cover a range of products. Check the exact variant and current terms before acting. Unconfirmed fees are excluded from fee bands. Spending labels describe typical uses, without guaranteeing rewards.</p>
@@ -725,3 +725,23 @@ function spotlight(r){
  if(!items.length)items=r.facts.filter(([k])=>['UIN','AMFI','NSE','Senior annual','General annual','AAUM rank','Average assets (₹ crore)','Floating coupon','Auction yield','Coupon on issue price'].includes(k)).slice(0,2);
  return `<div class="snap">${items.length?items.map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v??'Unknown')}</b></div>`).join(''):`<b>${esc(r.takeaway)}</b>`}</div>${r.gallery?`<a class="verify" target="_blank" rel="noopener noreferrer" href="${esc(r.gallery)}">${pict("card")}View issuer gallery</a>`:r.link?`<a class="verify" target="_blank" rel="noopener noreferrer" href="${esc(r.link)}">${pict('go')}${r.bucket===0?'Check issuer page':'Official reference'}</a>`:''}`
 }
+
+
+function providerStrip(f,rows){
+ const group=rows.filter(r=>(!f.type||r.type===f.type)&&(f.scope==='all'||(f.scope==='select')===r.select)&&(!f.category||f.category===r.cat));
+ const names=[...new Set(group.filter(r=>r.mark).map(r=>r.provider))].sort((a,b)=>a.localeCompare(b));
+ if(!names.length)return '';
+ return `<div class="quickbrands"><div class="between"><b>${pict('search')}Filter by provider</b><small>More in the provider list</small></div><div class="brandrail" role="group" aria-label="Provider shortcuts">${names.map(n=>{
+ const mark=marksByName[n.toLowerCase()];
+ return `<button type="button" data-brand="${esc(n)}" aria-pressed="${n===f.provider}"><img alt="" width="86" height="40" src="data:image/${mark.img.startsWith('/')?'jpeg':'png'};base64,${mark.img}"><span>${esc(n)}</span></button>`
+ }).join('')}</div></div>`
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-brand]');if(!b||page!=='products')return;
+ const key=b.dataset.brand;
+ filterState.provider=key===filterState.provider?'':key;
+ filterState.offset=0;
+ render();
+ const next=[...document.querySelectorAll('[data-brand]')].find(el=>el.dataset.brand===key);
+ if(next){next.focus({preventScroll:true});next.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})}
+})

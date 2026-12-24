@@ -176,3 +176,4 @@ function toolsPage(){
   document.addEventListener('input',changed);
   document.addEventListener('change',changed);
 })();
+
